@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ursig · ¿Me vale mi carnet?</title>
+<meta name="description" content="Alquiler de remolques Ursig. Calcula al momento si te vale el carnet B, B96 o B+E y reserva por WhatsApp.">
+<meta name="theme-color" content="#0050a0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ursig">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: claro y práctico, como un mostrador de alquiler que te responde en 10 segundos
+   IDEA: la placa de características de un remolque + una señal de tráfico
+   PICTURE: el veredicto en grande (B / B96 / B+E) con el conjunto coche+remolque y su báscula
+   COLOUR and TYPE: azul señal DGT dominante, blanco, naranja triángulo de aviso; Overpass (rotulación de carretera)
+   LAYOUT: veredicto arriba, controles debajo, catálogo de remolques en rejilla, notas al pie */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0e1620);--card:light-dark(#fff,#172230);--ink:light-dark(#13202e,#e9eef4);--mute:light-dark(#5a6878,#9aa8b8);--line:light-dark(#d8dee5,#2a3848);--blue:light-dark(#0050a0,#1d64b4);--blue2:light-dark(#e3edf8,#15304f);--org:#ff6a13;--ok:light-dark(#127a3a,#4fd283);--bad:light-dark(#c4261d,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.small{font-size:13px;color:var(--mute)}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--blue);color:#fff}
+.hero h1{font-size:clamp(32px,5vw,50px);font-weight:900}
+.hero p.lead{margin:10px 0 0;max-width:60ch;color:#dbe8f7}
+.res{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center;margin-top:26px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:clamp(16px,3vw,30px)}
+.sign{width:clamp(130px,20vw,190px);aspect-ratio:1;border-radius:50%;background:#fff;border:clamp(10px,1.6vw,16px) solid var(--org);display:grid;place-items:center;color:#13202e;font-weight:900;font-size:clamp(44px,7vw,72px);letter-spacing:-.02em;transition:border-color .3s, transform .3s}
+.sign.pop{transform:scale(1.04)}
+.verdict{font-size:clamp(22px,3vw,30px);font-weight:800;line-height:1.15}
+.why{margin:8px 0 0;color:#dbe8f7}
+.alert{margin-top:12px;padding:10px 14px;border-radius:10px;background:#fff;color:#13202e;font-weight:600}
+.alert.bad{border-left:6px solid #c4261d}.alert.ok{border-left:6px solid #127a3a}
+.rig{margin-top:18px}
+.rig svg{width:100%;max-width:520px;height:auto;display:block}
+.rigl{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:#dbe8f7}
+.rigl b{color:#fff;white-space:nowrap}
+.meter{margin-top:14px}
+.mbar{position:relative;display:flex;height:16px;border-radius:8px;overflow:hidden}
+.mbar span{height:100%}
+.mark{position:absolute;top:-6px;width:4px;height:28px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--org);transition:left .35s}
+.mlab{position:relative;height:20px;font-size:13px;color:#dbe8f7;margin-top:4px}
+.mlab i{position:absolute;font-style:normal;transform:translateX(-50%);white-space:nowrap}
+.brand{margin:0 0 10px;font-weight:800;font-size:17px;color:#fff}
+.book{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:16px}
+.book label{margin:0 0 4px;color:#dbe8f7;font-size:14px}
+.book input{height:48px;padding:0 10px;border-radius:10px;border:0;font-size:16px;color:#13202e;background:#fff}
+.wa{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border-radius:24px;background:#25d366;color:#08331a;font-weight:800;text-decoration:none;white-space:nowrap}
+.wa:hover{filter:brightness(1.05)}
+.tel{font-size:13px;color:#dbe8f7;margin-top:6px}
+@media(max-width:600px){.res{grid-template-columns:minmax(0,1fr);justify-items:start}.mlab i.hide{display:none}}
+</style>
+<header class="band hero">
+  <div class="wrap">
+    <p class="brand">Ursig · Alquiler de remolques</p>
+    <h1>¿Me vale mi carnet para este remolque?</h1>
+    <p class="lead">Elige el remolque, pon la MMA de tu coche y te decimos al momento si te basta con el carnet B o necesitas B96 o B+E.</p>
+    <div class="res" aria-live="polite">
+      <div class="sign" id="sign">B</div>
+      <div>
+        <div class="verdict" id="verdict">Calculando…</div>
+        <p class="why" id="why"></p>
+        <div id="alerts"></div>
+        <div class="book">
+          <div><label for="day">¿Qué día lo necesitas?</label><input id="day" type="date"></div>
+          <div><label for="days">Días</label><input id="days" type="number" inputmode="numeric" min="1" max="30" value="1" style="width:80px"></div>
+          <a class="wa" id="wa" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>Reservar por WhatsApp</a>
+        </div>
+        <p class="tel">O llámanos: +34 711 53 13 36</p>
+        <div class="rig" aria-hidden="true">
+          <svg viewBox="0 0 520 120">
+            <rect x="0" y="108" width="520" height="3" fill="rgba(255,255,255,.35)"/>
+            <path d="M18 92 L30 58 Q36 44 56 42 L120 40 Q140 40 156 56 L176 70 Q196 72 200 84 L200 92 Z" fill="#fff"/>
+            <path d="M62 50 L114 48 Q128 48 140 60 L64 62 Z" fill="#0050a0" opacity=".55"/>
+            <circle cx="58" cy="94" r="14" fill="#13202e"/><circle cx="58" cy="94" r="6" fill="#c9d3de"/>
+            <circle cx="166" cy="94" r="14" fill="#13202e"/><circle cx="166" cy="94" r="6" fill="#c9d3de"/>
+            <path d="M200 86 L236 86" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+            <g id="trl"><rect x="236" y="54" width="220" height="34" rx="3" fill="#ff6a13"/><rect x="236" y="54" width="220" height="7" fill="#fff" opacity=".35"/></g>
+            <circle id="w1" cx="346" cy="96" r="12" fill="#13202e"/><circle id="w2" cx="374" cy="96" r="12" fill="#13202e" opacity="0"/>
+          </svg>
+          <div class="rigl"><span>Coche: <b id="lc">–</b></span><span>Remolque: <b id="lt">–</b></span><span>Conjunto: <b id="ls">–</b></span></div>
+        </div>
+        <div class="meter">
+          <div class="mbar"><span style="width:50%;background:#5fd38d"></span><span style="width:10.7%;background:#ffd23f"></span><span style="width:39.3%;background:#ff8a65"></span><div class="mark" id="mark"></div></div>
+          <div class="mlab"><i style="left:25%">B</i><i style="left:50%" class="hide">3.500</i><i style="left:55.4%">B96</i><i style="left:60.7%" class="hide">4.250</i><i style="left:80%">B+E</i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.box h2{font-size:20px;font-weight:800;margin-bottom:6px}
+label{display:block;font-weight:600;margin:12px 0 6px}
+.num{display:flex;align-items:center;gap:8px}
+.num input{width:100%;height:48px;padding:0 12px;font-size:18px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.num span{font-weight:700;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:15px}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+@media(max-width:700px){.ctl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <div class="wrap ctl">
+    <div class="box">
+      <h2>Tu coche</h2>
+      <p class="small">Mira la ficha técnica o el permiso de circulación. La MMA aparece como <b>F.2</b> y la masa máxima remolcable con freno como <b>O.1</b>.</p>
+      <label for="car">MMA del coche</label>
+      <div class="num"><input id="car" type="number" inputmode="numeric" min="500" max="5000" step="10" value="2000"><span>kg</span></div>
+      <div class="chips" id="presets"></div>
+      <label for="tow">Masa máxima remolcable (opcional)</label>
+      <div class="num"><input id="tow" type="number" inputmode="numeric" min="0" max="4000" step="10" placeholder="Ej. 1500"><span>kg</span></div>
+    </div>
+    <div class="box">
+      <h2>Tu carnet</h2>
+      <p class="small">Dinos qué tienes y te confirmamos si puedes llevarlo.</p>
+      <div class="chips" id="lic"></div>
+      <p class="small" style="margin-top:16px">B96 es una ampliación del carnet B que se consigue con un curso práctico en autoescuela, sin examen teórico.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.cat h2.t{font-size:clamp(26px,3vw,34px);font-weight:900;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:16px}
+.tr{position:relative;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:6px;transition:border-color .2s}
+.tr[aria-pressed=true]{border-color:var(--org);box-shadow:0 0 0 3px color-mix(in srgb,var(--org) 25%,transparent)}
+.tr h3{margin:0;font-size:18px;font-weight:800;line-height:1.2}
+.tr .mma{font-size:28px;font-weight:900;color:var(--blue);line-height:1}
+:root[data-theme=dark] .tr .mma{color:#7fb3ec}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tr .mma{color:#7fb3ec}}
+.spec{font-size:14px;color:var(--mute)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.price{font-weight:800;white-space:nowrap}
+.tag{font-size:13px;font-weight:800;padding:4px 10px;border-radius:20px;white-space:nowrap}
+.tag.B{background:#d6f5e2;color:#0d5a2b}.tag.B96{background:#fff1c2;color:#6b5200}.tag.BE{background:#ffe0d3;color:#8a2c0b}
+</style>
+<section class="band cat" style="padding-top:0">
+  <div class="wrap">
+    <h2 class="t">Nuestros remolques</h2>
+    <p class="small">La etiqueta de cada remolque muestra el carnet que necesitas con tu coche actual. Precios orientativos por día: confírmalos al reservar.</p>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<style>
+.notes{border-top:1px solid var(--line)}
+.notes ul{margin:8px 0 0;padding-left:20px;max-width:75ch}
+.notes li{margin:4px 0}
+</style>
+<section class="band notes">
+  <div class="wrap">
+    <h2 style="font-size:20px;font-weight:800">Cómo lo calculamos</h2>
+    <ul>
+      <li><b>Carnet B:</b> remolques de hasta 750 kg de MMA, o más pesados si coche + remolque no superan 3.500 kg de MMA.</li>
+      <li><b>B96:</b> remolque de más de 750 kg y conjunto entre 3.500 y 4.250 kg.</li>
+      <li><b>B+E:</b> conjunto de más de 4.250 kg (remolque de hasta 3.500 kg).</li>
+      <li>Además, el remolque no puede superar la masa máxima remolcable de tu coche. Si el remolque no lleva freno, mira el dato <b>O.2</b> (sin freno).</li>
+    </ul>
+    <p class="small">Resultado orientativo según la normativa de la DGT. Ante la duda, consulta la ficha técnica de tu coche o pregúntanos antes de reservar.</p>
+  </div>
+</section>
+
+<script>
+{
+const T=[
+ {id:'r750',n:'Remolque de carga doble eje',m:750,d:'1,60 × 2,60 m',c:'Carga hasta 750 kg (MMA)',p:40,brake:false},
+ {id:'r1500',n:'Remolque de carga 1.500 kg',m:1500,d:'3,80 × 1,80 m',c:'Carga útil 1.100 kg',p:50,brake:true},
+ {id:'r2000',n:'Remolque de carga 2.000 kg',m:2000,d:'4,50 × 2,00 m',c:'Carga útil 1.480 kg',p:60,brake:true},
+ {id:'r2700',n:'Remolque de carga 2.700 kg',m:2700,d:'4,75 × 2,10 m',c:'Carga útil 2.000 kg',p:70,brake:true},
+ {id:'m500',n:'Remolque para motos',m:500,d:'2 de carretera o 3 de campo',c:'MMA 500 kg',p:20,brake:false},
+ {id:'m650',n:'Remolque para motos',m:650,d:'2 de carretera o 3 de campo',c:'MMA 650 kg',p:20,brake:false}
+];
+const P=[['Utilitario',1500],['Compacto',1900],['Berlina / familiar',2100],['SUV',2400],['Todoterreno grande',2900],['Furgoneta',3500]];
+const L=[['B','Solo B'],['B96','B + B96'],['BE','B+E']];
+const LV={B:0,B96:1,BE:2},NAME={B:'B',B96:'B96',BE:'B+E'};
+const $=id=>document.getElementById(id);
+const WA='34711531336';
+const fmt=n=>n.toLocaleString('es-ES');
+let st={t:'r1500',car:2000,tow:'',lic:'B'};
+try{Object.assign(st,JSON.parse(localStorage.getItem('remolq')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('remolq',JSON.stringify(st))}catch(e){}};
+
+function need(car,t){
+  if(car>3500)return 'X';
+  if(t<=750)return 'B';
+  const s=car+t;
+  if(s<=3500)return 'B';
+  if(s<=4250)return 'B96';
+  return 'BE';
+}
+function why(car,t,n){
+  const s=car+t;
+  if(t<=750)return `El remolque tiene ${fmt(t)} kg de MMA. Hasta 750 kg basta con el carnet B.`;
+  if(n==='B')return `Coche + remolque suman ${fmt(s)} kg de MMA, por debajo de 3.500 kg.`;
+  if(n==='B96')return `Coche + remolque suman ${fmt(s)} kg: entre 3.500 y 4.250 kg necesitas la ampliación B96.`;
+  return `Coche + remolque suman ${fmt(s)} kg: por encima de 4.250 kg hace falta el B+E.`;
+}
+
+$('presets').innerHTML=P.map(([n,v])=>`<button class="chip" type="button" data-v="${v}">${n} · ${fmt(v)}</button>`).join('');
+$('lic').innerHTML=L.map(([k,n])=>`<button class="chip" type="button" data-l="${k}">${n}</button>`).join('');
+$('grid').innerHTML=T.map(t=>`<button class="tr" type="button" data-t="${t.id}"><h3>${t.n}</h3><div class="mma">${fmt(t.m)} kg</div><div class="spec">${t.d}<br>${t.c}</div><div class="foot"><span class="price">${t.p===20?'≈ ':'desde '}${t.p} €/día</span><span class="tag" id="tag-${t.id}"></span></div></button>`).join('');
+
+function render(){
+  const tr=T.find(x=>x.id===st.t)||T[1];
+  const car=Math.max(0,+st.car||0),tow=+st.tow||0,s=car+tr.m;
+  const n=need(car,tr.m);
+  if(document.activeElement!==$('car'))$('car').value=st.car;
+  if(document.activeElement!==$('tow'))$('tow').value=st.tow;
+  document.querySelectorAll('#presets .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===car));
+  document.querySelectorAll('#lic .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===st.lic));
+  document.querySelectorAll('.tr').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tr.id));
+  T.forEach(t=>{const k=need(car,t.m),el=$('tag-'+t.id);el.className='tag '+(k==='X'?'BE':k);el.textContent=k==='X'?'Consultar':'Carnet '+NAME[k]});
+  const sign=$('sign'),al=[];
+  if(!car){sign.textContent='?';$('verdict').textContent='Escribe la MMA de tu coche';$('why').textContent='La encontrarás en la ficha técnica, casilla F.2.';}
+  else if(n==='X'){sign.textContent='C1';$('verdict').textContent='Tu vehículo pasa de 3.500 kg';$('why').textContent='Con más de 3.500 kg de MMA ya no se conduce con carnet B. Pregúntanos antes de reservar.';}
+  else{
+    sign.textContent=NAME[n];
+    sign.style.borderColor=n==='B'?'#2fbf6a':n==='B96'?'#ffc400':'#ff6a13';
+    $('verdict').textContent=n==='B'?'Te basta con el carnet B':n==='B96'?'Necesitas carnet B con B96':'Necesitas el carnet B+E';
+    $('why').textContent=why(car,tr.m,n);
+    const ok=LV[st.lic]>=LV[n];
+    al.push(ok?['ok',`Con tu carnet (${L.find(l=>l[0]===st.lic)[1]}) puedes llevar este remolque.`]:['bad',`Con tu carnet (${L.find(l=>l[0]===st.lic)[1]}) no puedes llevarlo. ${n==='B96'?'Puedes elegir un remolque más ligero o sacarte el B96.':'Prueba con un remolque más ligero.'}`]);
+  }
+  if(tow&&tr.m>tow)al.push(['bad',`Ojo: tu coche puede arrastrar como máximo ${fmt(tow)} kg y este remolque tiene ${fmt(tr.m)} kg de MMA.`]);
+  if(!tr.brake&&car)al.push(['ok','Si el remolque no lleva freno, comprueba también la masa remolcable sin freno (O.2) de tu coche.']);
+  $('alerts').innerHTML=al.map(([c,t])=>`<div class="alert ${c}">${t}</div>`).join('');
+  sign.classList.remove('pop');void sign.offsetWidth;sign.classList.add('pop');setTimeout(()=>sign.classList.remove('pop'),300);
+  $('lc').textContent=car?fmt(car)+' kg':'–';$('lt').textContent=fmt(tr.m)+' kg';$('ls').textContent=car?fmt(s)+' kg':'–';
+  $('mark').style.left=`calc(${Math.min(100,s/7000*100)}% - 2px)`;
+  const w=Math.round(110+tr.m/2700*110);
+  $('trl').innerHTML=`<rect x="236" y="${tr.m<=750?66:54}" width="${w}" height="${tr.m<=750?22:34}" rx="3" fill="#ff6a13"/><rect x="236" y="${tr.m<=750?66:54}" width="${w}" height="6" fill="#fff" opacity=".35"/>`;
+  $('w1').setAttribute('cx',236+w/2-(tr.m>750||tr.id==='r750'?14:0));
+  $('w2').setAttribute('cx',236+w/2+14);$('w2').setAttribute('opacity',tr.m>750||tr.id==='r750'?1:0);
+  const dv=$('day').value,nd=Math.max(1,+$('days').value||1);
+  const fd=dv?new Date(dv+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}):'';
+  const msg=`Hola Ursig, quiero reservar el ${tr.n.toLowerCase()} (${fmt(tr.m)} kg)`+(fd?` para el ${fd}`:'')+`, ${nd} ${nd===1?'día':'días'}.`+(car&&n!=='X'?` Mi coche tiene ${fmt(car)} kg de MMA y según la calculadora necesito carnet ${NAME[n]}.`:'')+` ¿Está disponible?`;
+  $('wa').href='https://wa.me/'+WA+'?text='+encodeURIComponent(msg);
+  save();
+}
+{const d=new Date();$('day').min=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+$('day').addEventListener('input',render);$('days').addEventListener('input',render);
+$('presets').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){st.car=+b.dataset.v;render()}});
+$('lic').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){st.lic=b.dataset.l;render()}});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.tr');if(b){st.t=b.dataset.t;render();window.scrollTo({top:0,behavior:'smooth'})}});
+$('car').addEventListener('input',e=>{st.car=e.target.value;render()});
+$('tow').addEventListener('input',e=>{st.tow=e.target.value;render()});
+render();
+}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
